@@ -1,0 +1,122 @@
+server.port: 8080
+spring:
+  application:
+    name: api-gateway
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Tokens are issued by Keycloak. The issuer is what clients see (KC_HOSTNAME),
+          # the key set is fetched over the internal network.
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/campings-maroc}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/campings-maroc/protocol/openid-connect/certs}
+
+  cloud:
+    gateway:
+      routes:
+        - id: user-service
+          uri: lb://user-service
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: user-service
+                fallbackUri: forward:/fallback
+          predicates:
+            - Path=/v1/users/**
+        - id: listing-service
+          uri: lb://listing-service
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: listing-service
+                fallbackUri: forward:/fallback
+          predicates:
+            - Path=/v1/campsites/**, /v1/units/**
+        - id: reservation-service
+          uri: lb://reservation-service
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: reservation-service
+                fallbackUri: forward:/fallback
+          predicates:
+            - Path=/v1/reservations/**
+        - id: payment-service
+          uri: lb://payment-service
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: payment-service
+                fallbackUri: forward:/fallback
+          predicates:
+            - Path=/v1/payments/**
+        - id: messaging-service
+          uri: lb://messaging-service
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: messaging-service
+                fallbackUri: forward:/fallback
+          predicates:
+            - Path=/v1/conversations/**
+
+      default-filters:
+        - name: RequestRateLimiter
+          args:
+            redis-rate-limiter.replenishRate: ${RATE_LIMITER_TOKEN_PER_SECOND:10}
+            redis-rate-limiter.burstCapacity: ${RATE_LIMITER_TOTAL_TOKEN:20}
+            redis-rate-limiter.requestedTokens: ${RATE_LIMITER_TOKEN_CONSUMPTION_PER_REQUEST:1}
+            key-resolver: "#{@userKeyResolver}"
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICE_URL_DEFAULT_ZONE:http://localhost:8761/eureka/}
+
+
+management:
+  metrics:
+    distribution.percentiles-histogram.http.server.requests: true
+  observations:
+    key-values:
+      application: api-gateway
+  tracing:
+    sampling.probability: 1.0
+  health:
+    circuitbreakers:
+      enabled: true
+  endpoint:
+    health:
+      show-details: always
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics, prometheus
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        register-health-indicator: true
+        sliding-window-type: count_based
+        sliding-window-size: 20
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        minimum-number-of-calls: 10
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 10s
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
