@@ -36,6 +36,7 @@
         <module>discovery-server</module>
         <module>api-gateway</module>
         <module>user-service</module>
+        <module>listing-service</module>
     </modules>
 
     <dependencies>
