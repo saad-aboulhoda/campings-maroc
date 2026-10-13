@@ -37,6 +37,7 @@
         <module>api-gateway</module>
         <module>user-service</module>
         <module>listing-service</module>
+        <module>reservation-service</module>
     </modules>
 
     <dependencies>

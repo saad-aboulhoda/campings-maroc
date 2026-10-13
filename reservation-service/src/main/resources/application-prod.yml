@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: ${SPRING_DATABASE_DATASOURCE_URL:jdbc:postgresql://localhost:5432/reservation_service}
+    username: ${SPRING_DATABASE_USERNAME:postgres}
+    password: ${SPRING_DATABASE_PASSWORD:postgres}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+  flyway:
+    enabled: true
+
+logging:
+  loki:
+    url: ${LOKI_URL:http://loki:3100/loki/api/v1/push}
