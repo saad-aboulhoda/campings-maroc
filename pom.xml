@@ -39,6 +39,7 @@
         <module>listing-service</module>
         <module>reservation-service</module>
         <module>payment-service</module>
+        <module>messaging-service</module>
     </modules>
 
     <dependencies>
